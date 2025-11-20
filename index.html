@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Galería móvil editable</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f2f2f2;
+      padding: 20px;
+      margin: 0;
+    }
+
+    h1 {
+      text-align: center;
+      color: #333;
+      font-size: 1.5em;
+      margin-bottom: 20px;
+    }
+
+    input[type="file"], input[type="text"], button {
+      display: block;
+      margin: 10px auto;
+      padding: 12px;
+      width: 90%;
+      max-width: 400px;
+      font-size: 1em;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background-color: #0078d7;
+      color: white;
+      border: none;
+    }
+
+    button:hover {
+      background-color: #005fa3;
+    }
+
+    #gallery {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    @media (max-width: 500px) {
+      #gallery {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .card {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      overflow: hidden;
+      text-align: center;
+      transition: transform 0.2s;
+      position: relative;
+    }
+
+    .card:hover {
+      transform: scale(1.02);
+    }
+
+    .card img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .card p {
+      padding: 10px;
+      font-size: 0.9em;
+      color: #555;
+    }
+
+    .delete-btn {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      background: #ff4d4d;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 25px;
+      height: 25px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .delete-btn:hover {
+      background: #cc0000;
+    }
+  </style>
+</head>
+<body>
+  <h1>Galería móvil editable</h1>
+
+  <input type="file" id="imageInput" accept="image/*">
+  <input type="text" id="descInput" placeholder="Escribe una descripción">
+  <button id="saveBtn">Guardar imagen</button>
+
+  <input type="text" id="searchInput" placeholder="Buscar por palabra clave...">
+
+  <div id="gallery"></div>
+
+  <script>
+    const imageInput = document.getElementById('imageInput');
+    const descInput = document.getElementById('descInput');
+    const saveBtn = document.getElementById('saveBtn');
+    const searchInput = document.getElementById('searchInput');
+    const gallery = document.getElementById('gallery');
+
+    let photos = JSON.parse(localStorage.getItem('photos') || '[]');
+
+    function renderGallery(filter = '') {
+      gallery.innerHTML = '';
+      photos
+        .filter(p => p.desc.toLowerCase().includes(filter.toLowerCase()))
+        .forEach((p, index) => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `
+            <button class="delete-btn" title="Eliminar" onclick="deletePhoto(${index})">×</button>
+            <img src="${p.data}" alt="">
+            <p>${p.desc}</p>
+          `;
+          gallery.appendChild(card);
+        });
+    }
+
+    window.deletePhoto = function(index) {
+      if (confirm('¿Eliminar esta foto y su descripción?')) {
+        photos.splice(index, 1);
+        localStorage.setItem('photos', JSON.stringify(photos));
+        renderGallery(searchInput.value);
+      }
+    };
+
+    saveBtn.addEventListener('click', () => {
+      const file = imageInput.files[0];
+      const desc = descInput.value.trim();
+      if (!file || !desc) return alert('Falta imagen o descripción');
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        photos.push({ data: reader.result, desc });
+        localStorage.setItem('photos', JSON.stringify(photos));
+        renderGallery();
+        imageInput.value = '';
+        descInput.value = '';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    searchInput.addEventListener('input', () => {
+      renderGallery(searchInput.value);
+    });
+
+    renderGallery();
+  </script>
+</body>
+</html>
